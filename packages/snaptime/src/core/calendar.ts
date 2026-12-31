@@ -4,20 +4,19 @@
 // circular imports back into the class.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Cumulative days before each month in a common year, indexed by JS month.
+const DAYS_BEFORE_MONTH = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+
 /**
  * 1-indexed day of year (Jan 1 = 1).
  */
 export function dayOfYear(d: Date, isUtc: boolean): number {
-  if (isUtc) {
-    const start = Date.UTC(d.getUTCFullYear(), 0, 1)
-    return Math.floor((d.getTime() - start) / 86_400_000) + 1
-  }
-  // Diff local *midnights* and round: a DST transition makes some local days
-  // 23 or 25 hours long, so flooring the raw ms difference would drop a day
-  // for early-morning times after a spring-forward.
-  const start = new Date(d.getFullYear(), 0, 1).getTime()
-  const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  return Math.round((dayStart - start) / 86_400_000) + 1
+  // Calendar fields preserve years 0-99 and are independent of local offset changes.
+  const year = isUtc ? d.getUTCFullYear() : d.getFullYear()
+  const month = isUtc ? d.getUTCMonth() : d.getMonth()
+  const day = isUtc ? d.getUTCDate() : d.getDate()
+  const leapDay = month > 1 && isLeapYear(year) ? 1 : 0
+  return (DAYS_BEFORE_MONTH[month] ?? NaN) + leapDay + day
 }
 
 /**

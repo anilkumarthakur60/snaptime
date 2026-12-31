@@ -185,6 +185,19 @@ describe('B12: dayOfYear is DST-immune', () => {
     expect(new DateTime('2025-12-31').dayOfYear()).toBe(365)
     expect(new DateTime('2025-01-01').dayOfYear()).toBe(1)
   })
+
+  test('years 0-99 keep their century and leap days', () => {
+    expect(new DateTime('0099-01-31').dayOfYear()).toBe(31)
+    expect(new DateTime('0000-03-01').dayOfYear()).toBe(61)
+    const local = new Date(2000, 2, 1, 12)
+    local.setFullYear(0)
+    expect(new DateTime(local).dayOfYear()).toBe(61)
+  })
+
+  test('a skipped local date does not renumber the rest of the year', () => {
+    setTZ('Pacific/Apia') // Samoa skipped December 30, 2011.
+    expect(new DateTime(new Date(2011, 11, 31, 12)).dayOfYear()).toBe(365)
+  })
 })
 
 // ─── B13: isDST() in zones that never observe DST ────────────────────────────
