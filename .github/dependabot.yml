@@ -11,3 +11,8 @@ updates:
       interval: 'weekly'
     labels:
       - 'dependencies'
+    ignore:
+      # TypeScript 7 has no compiler API, which tsup needs to build the type
+      # declarations. Remove this once tsup and typescript-eslint support it.
+      - dependency-name: 'typescript'
+        versions: ['>=7']
