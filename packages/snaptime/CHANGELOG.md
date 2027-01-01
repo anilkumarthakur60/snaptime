@@ -1,5 +1,11 @@
 # @anil-labs/snaptime
 
+## 0.2.1
+
+### Patch Changes
+
+- 03e0dbe: Fix `dayOfYear()` for years 0–99 and for local dates after a time zone skips a full day.
+
 ## 0.2.0
 
 ### Minor Changes
