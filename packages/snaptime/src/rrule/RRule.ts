@@ -12,6 +12,7 @@
 // reference implementation's approach.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { dayOfYear, daysInYear, isoWeek } from '../core/calendar'
 import DateTime from '../core/DateTime'
 import { parseRRule, stringifyRRule } from './parser'
 import type { DateTimeInput, RRuleOptions, Weekday, WeekdayWithN } from './types'
@@ -40,28 +41,6 @@ function clone(d: Date): Date {
 
 function lastDayOfMonth(year: number, month0: number): number {
   return new Date(year, month0 + 1, 0).getDate()
-}
-
-function daysInYear(year: number): number {
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 366 : 365
-}
-
-// Candidates are built from local wall-clock components, so day-of-year and
-// ISO week must be computed from local components too (Math.round tolerates
-// DST-induced offsets in the millisecond arithmetic).
-function dayOfYear(d: Date): number {
-  const start = new Date(d.getFullYear(), 0, 1).getTime()
-  const here = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  return Math.round((here - start) / 86_400_000) + 1
-}
-
-function isoWeekNumber(d: Date): number {
-  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const dayNum = target.getDay() || 7
-  target.setDate(target.getDate() + 4 - dayNum)
-  const yearStart = new Date(target.getFullYear(), 0, 1).getTime()
-  const days = Math.round((target.getTime() - yearStart) / 86_400_000) + 1
-  return Math.ceil(days / 7)
 }
 
 function weekdayNum(w: Weekday | WeekdayWithN): number {
@@ -271,6 +250,8 @@ export class RRule implements Iterable<DateTime> {
       const yearLen = daysInYear(year)
       for (let dy = 1; dy <= yearLen; dy++) {
         const d = new Date(year, 0, dy, h, mi, s, ms)
+        // A day the zone skipped resolves to the next one, which has its own turn.
+        if (dayOfYear(d, false) !== dy) continue
         if (o.byweekday?.length && !o.byweekday.some((w) => weekdayNum(w) === d.getDay())) continue
         if (o.bymonthday?.length && !matchesMonthday(d, o.bymonthday)) continue
         out.push(d)
@@ -289,7 +270,7 @@ export class RRule implements Iterable<DateTime> {
         const matches: Date[] = []
         for (let dy = 1; dy <= yearLen; dy++) {
           const d = new Date(year, 0, dy, h, mi, s, ms)
-          if (d.getDay() === target) matches.push(d)
+          if (d.getDay() === target && dayOfYear(d, false) === dy) matches.push(d)
         }
         if (spec.n != null) {
           const idx = spec.n > 0 ? spec.n - 1 : matches.length + spec.n
@@ -472,16 +453,13 @@ export class RRule implements Iterable<DateTime> {
       if (o.bymonthday?.length && !matchesMonthday(d, o.bymonthday)) return false
     }
     if (o.byyearday) {
-      const dy = dayOfYear(d)
-      const yearLen =
-        d.getFullYear() % 4 === 0 && (d.getFullYear() % 100 !== 0 || d.getFullYear() % 400 === 0)
-          ? 366
-          : 365
+      const dy = dayOfYear(d, false)
+      const yearLen = daysInYear(d.getFullYear())
       const ok = o.byyearday.some((n) => (n > 0 ? n === dy : yearLen + n + 1 === dy))
       if (!ok) return false
     }
     if (o.byweekno) {
-      const w = isoWeekNumber(d)
+      const w = isoWeek(d, false)
       if (!o.byweekno.includes(w)) return false
     }
     return true

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { RRule } from '../src/rrule'
 import Cron from '../src/ecosystem/Cron'
 import DateTime from '../src/core/DateTime'
@@ -226,6 +226,43 @@ describe('B9: YEARLY whole-year expansion', () => {
       '1998-05-18 09:00:00',
       '1999-05-17 09:00:00'
     ])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Yearly expansion across a local date that never existed. Samoa skipped
+// 2011-12-30, so that year has no day 364 and Dec 31 must appear only once.
+// ---------------------------------------------------------------------------
+describe('YEARLY expansion skips local dates that never existed', () => {
+  const ORIGINAL_TZ = process.env.TZ
+  afterEach(() => {
+    if (ORIGINAL_TZ === undefined) delete process.env.TZ
+    else process.env.TZ = ORIGINAL_TZ
+  })
+
+  const days = (
+    rule: Omit<ConstructorParameters<typeof RRule>[0], 'freq' | 'dtstart' | 'until'>
+  ) => {
+    process.env.TZ = 'Pacific/Apia'
+    const r = new RRule({
+      freq: 'YEARLY',
+      dtstart: local(2011, 12, 1, 12),
+      until: local(2012, 12, 31, 23),
+      ...rule
+    })
+    return [...r].map((d) => fmt(d).slice(0, 10))
+  }
+
+  test('BYYEARDAY=365 keeps Dec 31, 2011', () => {
+    expect(days({ byyearday: [365] })).toEqual(['2011-12-31', '2012-12-30'])
+  })
+
+  test('BYYEARDAY=364 has no occurrence in 2011', () => {
+    expect(days({ byyearday: [364] })).toEqual(['2012-12-29'])
+  })
+
+  test('BYDAY does not repeat Dec 31, 2011', () => {
+    expect(days({ byweekday: ['SA'] }).filter((d) => d === '2011-12-31')).toHaveLength(1)
   })
 })
 
