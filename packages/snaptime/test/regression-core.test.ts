@@ -200,6 +200,47 @@ describe('B12: dayOfYear is DST-immune', () => {
   })
 })
 
+// ─── ISO weeks are counted in calendar days, not elapsed time ────────────────
+describe('ISO week is independent of offset changes and century', () => {
+  test('southern-hemisphere winter weeks are not one too high', () => {
+    // Jan 1, 2027 is a Friday, so the Thursdays fall on day-of-year multiples of
+    // 7. The hour gained when DST ends used to push them into the next week.
+    for (const zone of ['Australia/Sydney', 'Pacific/Auckland', 'America/Santiago']) {
+      setTZ(zone)
+      expect(new DateTime(new Date(2027, 3, 5, 12)).isoWeek()).toBe(14)
+      expect(new DateTime(new Date(2027, 6, 1, 12)).isoWeek()).toBe(26)
+      expect(new DateTime(new Date(2027, 11, 31, 12)).isoWeek()).toBe(52)
+    }
+  })
+
+  test('years 0-99 keep their century', () => {
+    const utc = new DateTime('0099-01-31T12:00:00Z')
+    expect(utc.isoWeek()).toBe(5)
+    expect(utc.isoWeekYear()).toBe(99)
+    expect(utc.weeksInIsoYear()).toBe(53)
+    const local = new Date(2000, 0, 31, 12)
+    local.setFullYear(99)
+    expect(new DateTime(local).isoWeek()).toBe(5)
+  })
+
+  test('a skipped local date does not shift the week', () => {
+    setTZ('Pacific/Apia') // Samoa skipped December 30, 2011.
+    const d = new DateTime(new Date(2011, 11, 31, 12))
+    expect(d.isoWeek()).toBe(52)
+    expect(d.isoWeekYear()).toBe(2011)
+  })
+
+  test('year boundaries and invalid dates are unchanged', () => {
+    expect(new DateTime('2021-01-01').isoWeek()).toBe(53)
+    expect(new DateTime('2021-01-01').isoWeekYear()).toBe(2020)
+    expect(new DateTime('2024-12-30').isoWeek()).toBe(1)
+    expect(new DateTime('2024-12-30').isoWeekYear()).toBe(2025)
+    expect(new DateTime('2020-06-01').weeksInIsoYear()).toBe(53)
+    expect(new DateTime('2021-06-01').weeksInIsoYear()).toBe(52)
+    expect(new DateTime('not a date').isoWeek()).toBeNaN()
+  })
+})
+
 // ─── B13: isDST() in zones that never observe DST ────────────────────────────
 describe('B13: isDST', () => {
   test('constant-offset zone → false year-round (mocked offset)', () => {

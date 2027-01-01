@@ -20,23 +20,25 @@ export function dayOfYear(d: Date, isUtc: boolean): number {
 }
 
 /**
+ * The Thursday of a date's ISO week, as a UTC midnight. An ISO week belongs to
+ * the year its Thursday falls in. Working on the calendar date in UTC keeps
+ * local offset changes (DST, skipped days) out of the arithmetic, and
+ * setUTCFullYear keeps years 0-99 in their own century.
+ */
+function isoThursday(d: Date, isUtc: boolean): Date {
+  const t = new Date(0)
+  if (isUtc) t.setUTCFullYear(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+  else t.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate())
+  // Mon=1..Sun=7, with Sun mapped to 7
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
+  return t
+}
+
+/**
  * ISO 8601 week number (1-53). Week 1 contains the first Thursday of the year.
  */
 export function isoWeek(d: Date, isUtc: boolean): number {
-  const target = new Date(isUtc ? d.getTime() : d.getTime())
-  if (isUtc) {
-    target.setUTCHours(0, 0, 0, 0)
-    // Move to Thursday of this ISO week (Mon=1..Sun=7 with Sun mapped to 7)
-    const dayNum = target.getUTCDay() || 7
-    target.setUTCDate(target.getUTCDate() + 4 - dayNum)
-    const yearStart = Date.UTC(target.getUTCFullYear(), 0, 1)
-    return Math.ceil(((target.getTime() - yearStart) / 86_400_000 + 1) / 7)
-  }
-  target.setHours(0, 0, 0, 0)
-  const dayNum = target.getDay() || 7
-  target.setDate(target.getDate() + 4 - dayNum)
-  const yearStart = new Date(target.getFullYear(), 0, 1).getTime()
-  return Math.ceil(((target.getTime() - yearStart) / 86_400_000 + 1) / 7)
+  return Math.ceil(dayOfYear(isoThursday(d, isUtc), true) / 7)
 }
 
 /**
@@ -44,21 +46,15 @@ export function isoWeek(d: Date, isUtc: boolean): number {
  * the year boundary (e.g. Jan 1 may belong to ISO week 52 of the prior year).
  */
 export function isoWeekYear(d: Date, isUtc: boolean): number {
-  const target = new Date(d.getTime())
-  if (isUtc) {
-    target.setUTCDate(target.getUTCDate() + 4 - (target.getUTCDay() || 7))
-    return target.getUTCFullYear()
-  }
-  target.setDate(target.getDate() + 4 - (target.getDay() || 7))
-  return target.getFullYear()
+  return isoThursday(d, isUtc).getUTCFullYear()
 }
 
 /** Total ISO weeks in a year  52 or 53. */
 export function weeksInIsoYear(year: number): number {
-  // Year has 53 weeks if Jan 1 is Thursday, or Dec 31 is Thursday (leap years)
-  const lastDayOfYear = new Date(year, 11, 31)
-  const isoWeekOfDec31 = isoWeek(lastDayOfYear, false)
-  return isoWeekOfDec31 === 1 ? 52 : isoWeekOfDec31
+  // Dec 28 is always in the last ISO week of its year.
+  const d = new Date(0)
+  d.setUTCFullYear(year, 11, 28)
+  return isoWeek(d, true)
 }
 
 /** 1-4. */
