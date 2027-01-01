@@ -35,10 +35,9 @@ jobs:
       # Auth is npm trusted publishing (OIDC), so there is no NPM_TOKEN to rotate. The
       # publisher on npmjs.com is tied to this repo and this file name (release.yml).
       - name: Create release PR or publish
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
-          version: pnpm version-packages
-          publish: pnpm release
+          version-script: pnpm version-packages
+          publish-script: pnpm release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'

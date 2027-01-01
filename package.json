@@ -24,17 +24,17 @@
     "docs:preview": "pnpm --filter docs preview"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.31.1",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.8.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-perfectionist": "^5.10.0",
-    "globals": "^17.9.0",
-    "prettier": "^3.9.6",
-    "typescript-eslint": "^8.65.0"
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.3.0",
+    "eslint-plugin-perfectionist": "^5.15.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript-eslint": "^8.79.0"
   },
   "engines": {
     "node": ">=18"
   },
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.31.0"
 }
